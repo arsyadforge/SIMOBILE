@@ -1,37 +1,45 @@
 import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
 export class Transaksi {
-  daftarTransaksi: any[] = [
-    {
-      id: 1,
-      tanggal: new Date(),
-      items: [
-        { nama: 'Mie', jumlah: 5, harga: 3500 },
-        { nama: 'Teh', jumlah: 2, harga: 8000 }
-      ],
-      total: 33500
-    },
-    {
-      id: 2,
-      tanggal: new Date(),
-      items: [
-        { nama: 'Beras', jumlah: 1, harga: 20000 },
-        { nama: 'Minyak', jumlah: 1, harga: 18000 }
-      ],
-      total: 38000
-    },
-    {
-      id: 3,
-      tanggal: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      items: [
-        { nama: 'Kopi', jumlah: 3, harga: 12000 }
-      ],
-      total: 36000
-    }
-  ];
+  private baseUrl = 'http://localhost/miraPatas';
+  daftarTransaksi: any[] = [];
+
+  constructor(private http: HttpClient) {
+    this.loadTransaksi().subscribe((data) => {
+      this.daftarTransaksi = data;
+    });
+  }
+
+  // READ: Sesuai pola dasar HttpClient GET di PPT Week 8/9
+  loadTransaksi(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/transaksi.php`);
+  }
+
+  // CREATE: Sesuai pola dasar HttpClient POST + URLSearchParams di PPT Week 9
+  tambahTransaksi(
+    cabang_id: number,
+    user_id: number,
+    pelanggan_nama: string,
+    pelanggan_telepon: string,
+    items: any[],
+    total: number
+  ): Observable<any> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('cabang_id', cabang_id.toString());
+    body.set('user_id', user_id.toString());
+    body.set('pelanggan_nama', pelanggan_nama || 'Pelanggan Umum');
+    body.set('pelanggan_telepon', pelanggan_telepon || '-');
+    body.set('total', total.toString());
+    body.set('items', JSON.stringify(items));
+
+    return this.http.post(`${this.baseUrl}/transaksi_tambah.php`, body.toString(), { headers });
+  }
 
   getSemuaTransaksi(): any[] {
     return this.daftarTransaksi;
@@ -44,20 +52,12 @@ export class Transaksi {
     return null;
   }
 
-  tambahTransaksi(items: any[], total: number): void {
-    this.daftarTransaksi.push({
-      id: this.daftarTransaksi.length + 1,
-      tanggal: new Date(),
-      items: items,
-      total: total
-    });
-  }
-
-  private sudahHariIni(tanggal: Date): boolean {
+  private sudahHariIni(tanggal: any): boolean {
+    const tgl = new Date(tanggal);
     const hariIni = new Date();
-    return tanggal.getDate() == hariIni.getDate()
-        && tanggal.getMonth() == hariIni.getMonth()
-        && tanggal.getFullYear() == hariIni.getFullYear();
+    return tgl.getDate() == hariIni.getDate()
+        && tgl.getMonth() == hariIni.getMonth()
+        && tgl.getFullYear() == hariIni.getFullYear();
   }
 
   getJumlahTransaksiHariIni(): number {
@@ -72,7 +72,7 @@ export class Transaksi {
     let total = 0;
     for (let i = 0; i < this.daftarTransaksi.length; i++) {
       if (this.sudahHariIni(this.daftarTransaksi[i].tanggal)) {
-        total += this.daftarTransaksi[i].total;
+        total += Number(this.daftarTransaksi[i].total);
       }
     }
     return total;

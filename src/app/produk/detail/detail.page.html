@@ -1,57 +1,34 @@
 <ion-header>
-
   <ion-toolbar>
-
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
+      <ion-back-button defaultHref="/produk"></ion-back-button>
     </ion-buttons>
 
     <ion-title>
       Detail Produk
     </ion-title>
-
   </ion-toolbar>
-
 </ion-header>
 
-
 <ion-content>
-
   <ion-card>
+    <ion-img [src]="gambar"></ion-img>
 
     <ion-card-header>
-
       <ion-card-title color="secondary">
-        Detail Produk
+        {{ nama }}
       </ion-card-title>
-
+      <ion-card-subtitle>
+        Kategori: {{ kategori }}
+      </ion-card-subtitle>
     </ion-card-header>
 
-
     <ion-card-content>
-
-      <p>
-        Nama Produk: {{ nama }}
-      </p>
-
-      <p>
-        ID Produk: {{ id }}
-      </p>
-
-      <p>
-        Stok: {{ stok }}
-      </p>
-
-      <p>
-        Harga Beli: Rp {{ hargaBeli }}
-      </p>
-
-      <p>
-        Harga Jual: Rp {{ hargaJual }}
-      </p>
-
+      <p>ID Produk: {{ id }}</p>
+      <p>Stok: {{ stok }}</p>
+      <p>Harga Beli: Rp {{ hargaBeli | number }}</p>
+      <p>Harga Jual: Rp {{ hargaJual | number }}</p>
+      <p>Terjual: {{ terjual }}</p>
     </ion-card-content>
-
   </ion-card>
-
 </ion-content>

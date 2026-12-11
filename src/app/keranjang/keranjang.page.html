@@ -5,27 +5,53 @@
 </ion-header>
 
 <ion-content>
-  <!-- Pesan jika keranjang kosong -->
   <div *ngIf="keranjangService.items.length == 0" class="ion-text-center ion-padding">
     <p>Keranjang Anda kosong.</p>
   </div>
 
-  <!-- Daftar item di keranjang -->
   <ion-list *ngIf="keranjangService.items.length > 0">
     <ion-item *ngFor="let item of keranjangService.items">
       <ion-label>
         <h2>{{ item.nama }}</h2>
-        <p>{{ item.jumlah }}x - Rp {{ item.harga }}</p>
+        <p>{{ item.jumlah }}x - Rp {{ item.harga | number }}</p>
       </ion-label>
       <ion-note slot="end" color="primary">
-        Rp {{ item.harga * item.jumlah }}
+        Rp {{ item.harga * item.jumlah | number }}
       </ion-note>
     </ion-item>
   </ion-list>
 
-  <!-- Total & tombol Checkout -->
   <div class="ion-padding" *ngIf="keranjangService.items.length > 0">
-    <h3 class="ion-text-end">Total: Rp {{ keranjangService.getTotalHarga() }}</h3>
+    <ion-list>
+      <ion-item>
+        <ion-select label="Cabang Toko" labelPlacement="stacked" [(ngModel)]="cabangId">
+          <ion-select-option [value]="1">Toko Makmur Jaya - Pusat</ion-select-option>
+          <ion-select-option [value]="2">Toko Makmur Jaya - Cabang 1</ion-select-option>
+          <ion-select-option [value]="3">Toko Makmur Jaya - Cabang 2</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-input
+          label="Nama Pelanggan"
+          labelPlacement="stacked"
+          placeholder="Contoh: Budi Santoso"
+          [(ngModel)]="pelangganNama">
+        </ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-input
+          label="No. Telepon"
+          labelPlacement="stacked"
+          type="tel"
+          placeholder="Contoh: 08123456789"
+          [(ngModel)]="pelangganTelepon">
+        </ion-input>
+      </ion-item>
+    </ion-list>
+
+    <h3 class="ion-text-end">Total: Rp {{ keranjangService.getTotalHarga() | number }}</h3>
     <ion-button expand="block" color="success" (click)="prosesCheckout()">
       Checkout Pesanan
     </ion-button>
