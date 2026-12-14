@@ -1,5 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ProdukData } from '../../services/produk-data';
+
+import {
+  ActivatedRoute
+} from '@angular/router';
+
 
 @Component({
   selector: 'app-detail',
@@ -7,73 +12,45 @@ import { ActivatedRoute } from '@angular/router';
   styleUrls: ['./detail.page.scss'],
   standalone: false,
 })
+
+
 export class DetailPage implements OnInit {
 
+  // ID produk dari URL
   id: string = '';
 
-  stok: number = 0;
-  hargaBeli: number = 0;
-  hargaJual: number = 0;
-  gambar: string = 'assets/Gambar/Default.jpg';
+  // Data produk
+  nama: string = '';
 
-  constructor(private route: ActivatedRoute) { }
+  stok: number = 0;
+
+  hargaBeli: number = 0;
+
+  hargaJual: number = 0;
+
+  gambar: string = 'assets/img/def.jpg';
+
+
+  constructor(
+    private route: ActivatedRoute, private produkService: ProdukData
+  ) { }
+
 
   ngOnInit() {
 
+    // Mengambil ID dari URL
     this.route.params.subscribe(params => {
-
       this.id = params['id'];
 
-      if (this.id == '1') {
-        this.stok = 10;
-        this.hargaBeli = 20000;
-        this.hargaJual = 25000;
-      }
+      const product = this.produkService.getProdukById(Number(this.id));
 
-      if (this.id == '2') {
-        this.stok = 15;
-        this.hargaBeli = 30000;
-        this.hargaJual = 35000;
+      if (product != null) {
+        this.nama = product.nama;
+        this.stok = product.stok;
+        this.hargaBeli = product.hargaBeli;
+        this.hargaJual = product.harga;
+        this.gambar = product.gambar;
       }
-
-      if (this.id == '3') {
-        this.stok = 20;
-        this.hargaBeli = 40000;
-        this.hargaJual = 45000;
-      }
-
-      if (this.id == '4') {
-        this.stok = 30;
-        this.hargaBeli = 3000;
-        this.hargaJual = 3500;
-      }
-
-      if (this.id == '5') {
-        this.stok = 12;
-        this.hargaBeli = 8000;
-        this.hargaJual = 10000;
-      }
-
-      if (this.id == '6') {
-        this.stok = 10;
-        this.hargaBeli = 12000;
-        this.hargaJual = 15000;
-      }
-
-      if (this.id == '7') {
-        this.stok = 0;
-        this.hargaBeli = 0;
-        this.hargaJual = 0;
-        this.gambar = 'assets/img/default.jpg';
-      }
-
-      if (this.id == '8') {
-        this.stok = 0;
-        this.hargaBeli = 0;
-        this.hargaJual = 0;
-        this.gambar = 'assets/img/default.jpg';
-      }
-
     });
 
   }

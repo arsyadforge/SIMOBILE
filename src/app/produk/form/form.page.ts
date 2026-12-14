@@ -1,16 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-
-import {
-  FormBuilder,
-  FormGroup,
-  Validators
-} from '@angular/forms';
-
-import {
-  ActivatedRoute,
-  Router
-} from '@angular/router';
-
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ProdukData } from '../../services/produk-data';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 
 @Component({
   selector: 'app-form',
@@ -18,204 +10,178 @@ import {
   styleUrls: ['./form.page.scss'],
   standalone: false,
 })
-
-
 export class FormPage implements OnInit {
-
+  // Form untuk input data produk
   produkForm!: FormGroup;
 
+  // Menyimpan ID produk ketika edit
   id: number | null = null;
 
+  // Menentukan apakah sedang edit atau tambah
   isEdit: boolean = false;
 
-
-  products = [
-
-    {
-      id: 1,
-      nama: 'Beras',
-      stok: 10,
-      harga: 20000,
-      gambar: 'assets/img/beras.jpg'
-    },
-
-    {
-      id: 2,
-      nama: 'Minyak',
-      stok: 15,
-      harga: 18000,
-      gambar: 'assets/img/minyak.jpg'
-    },
-
-    {
-      id: 3,
-      nama: 'Gula',
-      stok: 20,
-      harga: 17000,
-      gambar: 'assets/img/gula.jpg'
-    },
-
-    {
-      id: 4,
-      nama: 'Mie',
-      stok: 30,
-      harga: 3500,
-      gambar: 'assets/img/mie.jpg'
-    },
-
-    {
-      id: 5,
-      nama: 'Teh',
-      stok: 12,
-      harga: 8000,
-      gambar: 'assets/img/teh.jpg'
-    },
-
-    {
-      id: 6,
-      nama: 'Kopi',
-      stok: 10,
-      harga: 12000,
-      gambar: 'assets/img/kopi.jpg'
-    },
-
-    {
-      id: 7,
-      nama: 'Tepung',
-      stok: 0,
-      harga: 0,
-      gambar: 'assets/img/def.jpg'
-    },
-
-    {
-      id: 8,
-      nama: 'Jajan',
-      stok: 0,
-      harga: 0,
-      gambar: 'assets/img/def.jpg'
-    }
-
-  ];
-
+  // ===== KAMERA =====
+  imageType: string = 'URL';    // sumber gambar: 'URL' atau 'Camera' (seperti slide Week 10)
+  base64: any = '';             // foto hasil kamera/galeri (untuk preview & upload)
+  pesanKamera: string = '';     // pesan jika kamera ditolak/dibatalkan/gagal
+  isUploading: boolean = false; // loading indicator saat upload foto
+  isSaving: boolean = false;    // loading indicator saat simpan produk ke API
 
   constructor(
     private formBuilder: FormBuilder,
     private route: ActivatedRoute,
-    private router: Router
-  ) {}
-
+    private router: Router,
+    private produkService: ProdukData,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit() {
-
     this.produkForm = this.formBuilder.group({
-
-      nama: [
-        '',
-        Validators.required
-      ],
-
-      harga: [
-        0,
-        [
-          Validators.required,
-          Validators.min(1)
-        ]
-      ],
-
-      stok: [
-        0,
-        [
-          Validators.required,
-          Validators.min(0)
-        ]
-      ],
-
-      gambar: [
-        'assets/img/def.jpg'
-      ]
-
+      nama: ['', Validators.required],
+      kategori: ['Lainnya'],
+      harga: [0, [Validators.required, Validators.min(1)]],      // harga beli
+      hargaJual: [0, [Validators.required, Validators.min(1)]],
+      stok: [0, [Validators.required, Validators.min(0)]],
+      gambar: ['assets/img/default.jpg']
     });
 
-
+    // Mengecek apakah URL mempunyai ID (mode edit)
     this.route.params.subscribe(params => {
-
       if (params['id']) {
-
         this.id = Number(params['id']);
-
         this.isEdit = true;
 
-
-        const product = this.products.find(
-          p => p.id === this.id
-        );
-
-
-        if (product) {
-
+        // CATATAN: bagian ambil data produk untuk mode edit adalah bagian No. 3 (CRUD API).
+        // Jika sudah diganti ke API, sesuaikan bagian ini dengan kode temanmu.
+        const product = this.produkService.getProdukById(this.id);
+        if (product != null) {
           this.produkForm.patchValue({
-
             nama: product.nama,
-
-            harga: product.harga,
-
+            kategori: product.kategori,
+            harga: product.hargaBeli,
+            hargaJual: product.harga,
             stok: product.stok,
-
             gambar: product.gambar
-
           });
-
         }
-
       }
-
     });
-
   }
 
+  // ===== AMBIL FOTO (Capacitor Camera, Week 10) =====
+  // sumber: 'Camera' = kamera, 'Photos' = galeri
+  async captureImage(sumber: string) {
+    this.pesanKamera = '';
 
+    // 1. Cek izin kamera lebih dulu (galeri tidak butuh izin kamera)
+    if (sumber == 'Camera') {
+      try {
+        const izin = await Camera.checkPermissions();
+        if (izin.camera == 'denied') {
+          this.pesanKamera = 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser/HP, atau gunakan tombol "Pilih dari Galeri".';
+          this.cdr.detectChanges();
+          return;
+        }
+      } catch (e) {
+        // Sebagian browser tidak mendukung pengecekan izin, lanjut ke langkah berikutnya
+      }
+    }
+
+    // 2. Buka kamera / galeri
+    try {
+      const image = await Camera.getPhoto({
+        quality: 50,
+        resultType: CameraResultType.Base64,
+        source: sumber == 'Camera' ? CameraSource.Camera : CameraSource.Photos,
+      });
+      this.base64 = 'data:image/png;base64,' + image.base64String;
+    } catch (err: any) {
+      // 3. Tangani jika dibatalkan, izin ditolak, atau kamera tidak tersedia
+      const pesan = String(err?.message ?? err).toLowerCase();
+      if (pesan.includes('cancel')) {
+        this.pesanKamera = 'Pengambilan foto dibatalkan.';
+      } else if (pesan.includes('denied') || pesan.includes('permission')) {
+        this.pesanKamera = 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser/HP, atau gunakan tombol "Pilih dari Galeri".';
+      } else {
+        this.pesanKamera = 'Kamera tidak dapat dibuka. Coba pilih foto dari galeri.';
+      }
+      console.log('Error kamera:', err);
+    }
+    this.cdr.detectChanges();
+  }
+
+  // ===== SUBMIT =====
   submitProduk() {
-
     if (this.produkForm.invalid) {
-
       this.produkForm.markAllAsTouched();
-
       return;
-
     }
 
+    if (this.imageType == 'Camera') {
+      if (this.base64 == '') {
+        this.pesanKamera = 'Silakan ambil atau pilih foto terlebih dahulu.';
+        return;
+      }
+      // Seperti slide Week 10: URL gambar dibentuk dari nama produk, lalu foto di-upload
+      const nama = this.produkForm.value.nama;
+      const urlGambar = "http://localhost/miraPatas/images/" + nama + ".png";
 
-    if (this.isEdit) {
-
-      console.log('Produk berhasil diedit!');
-
-      console.log('ID Produk:', this.id);
-
-      console.log(
-        'Data Produk:',
-        this.produkForm.value
+      this.isUploading = true;
+      this.produkService.uploadImage(nama, this.base64).subscribe(
+        (response: any) => {
+          this.isUploading = false;
+          if (response.result === 'success') {
+            alert("photo uploaded");
+            this.produkForm.patchValue({ gambar: urlGambar });
+            this.simpanProduk();
+          } else {
+            alert('Upload foto gagal: ' + response.error);
+          }
+          this.cdr.detectChanges();
+        },
+        (error) => {
+          // Pesan error jika server tidak bisa dihubungi (diminta soal UAS)
+          this.isUploading = false;
+          alert('Upload foto gagal. Periksa koneksi internet atau server.');
+          console.log('Error upload:', error);
+          this.cdr.detectChanges();
+        }
       );
-
-      alert('Produk berhasil diedit!');
-
+    } else {
+      this.simpanProduk();
     }
-
-    else {
-
-      console.log('Produk berhasil ditambahkan!');
-
-      console.log(
-        'Data Produk:',
-        this.produkForm.value
-      );
-
-      alert('Produk berhasil ditambahkan!');
-
-    }
-
-
-    this.router.navigate(['/produk']);
-
   }
 
+  // ===== SIMPAN PRODUK KE API =====
+  simpanProduk() {
+    const f = this.produkForm.value;
+    const gambar = f.gambar != '' ? f.gambar : 'assets/img/default.jpg';
+
+    this.isSaving = true;
+
+    // Mode edit -> product_ubah.php, mode tambah -> product_tambah.php
+    const request = (this.isEdit && this.id !== null)
+      ? this.produkService.simpanPerubahanProduk(this.id, f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar)
+      : this.produkService.simpanProdukBaru(f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar);
+
+    request.subscribe(
+      (response: any) => {
+        this.isSaving = false;
+        if (response.result === 'success') {
+          alert(this.isEdit ? 'Produk berhasil diedit!' : 'Produk berhasil ditambahkan!');
+          this.router.navigate(['/produk']);
+        } else {
+          alert(response.message);
+        }
+        this.cdr.detectChanges();
+      },
+      (error) => {
+        // Pesan error jika server tidak bisa dihubungi (diminta soal UAS)
+        this.isSaving = false;
+        alert('Gagal menyimpan produk. Periksa koneksi internet atau server.');
+        console.log('Error simpan produk:', error);
+        this.cdr.detectChanges();
+      }
+    );
+  }
 }

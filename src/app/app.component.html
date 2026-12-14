@@ -1,6 +1,6 @@
 <ion-app>
 
-  <ion-menu contentId="main-content" menuId="main-menu" (ionWillOpen)="spinDonut()">
+  <ion-menu contentId="main-content" menuId="main-menu" (ionWillOpen)="spinDonut()" [disabled]="!authservice.isLoggedIn">
 
     <ion-header>
       <ion-toolbar color="primary">
@@ -46,7 +46,7 @@
         </ion-item>
 
         <ion-menu-toggle auto-hide="true">
-          <ion-item routerLink="profile">
+          <ion-item routerLink="/profile">
             <ion-icon name="person-outline" slot="start"></ion-icon>
             <ion-label>Profile</ion-label>
           </ion-item>
@@ -68,22 +68,22 @@
   <ion-tabs>
     <ion-tab-bar slot="bottom">
 
-      <ion-tab-button tab="dashboard">
+      <ion-tab-button tab="dashboard" [disabled]="!authservice.isLoggedIn">
         <ion-icon name="home-outline"></ion-icon>
         <ion-label>Dashboard</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="produk">
+      <ion-tab-button tab="produk" [disabled]="!authservice.isLoggedIn">
         <ion-icon name="list-outline"></ion-icon>
         <ion-label>Produk</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="keranjang">
+      <ion-tab-button tab="keranjang" [disabled]="!authservice.isLoggedIn">
         <ion-icon name="cart-outline"></ion-icon>
         <ion-label>Keranjang</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="transaksi">
+      <ion-tab-button tab="transaksi" [disabled]="!authservice.isLoggedIn">
         <ion-icon name="receipt-outline"></ion-icon>
         <ion-label>Transaksi</ion-label>
       </ion-tab-button>
