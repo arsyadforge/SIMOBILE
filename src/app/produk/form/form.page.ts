@@ -13,12 +13,11 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 export class FormPage implements OnInit {
   // Form untuk input data produk
   produkForm!: FormGroup;
-
-  // Menyimpan ID produk ketika edit
   id: number | null = null;
-
-  // Menentukan apakah sedang edit atau tambah
   isEdit: boolean = false;
+
+  // Sesuaikan dengan nama file gambar default di folder src/assets/img/ ('def.jpg' atau 'default.jpg')
+  private readonly defaultGambar: string = 'assets/img/def.jpg';
 
   // ===== KAMERA =====
   imageType: string = 'URL';    // sumber gambar: 'URL' atau 'Camera' (seperti slide Week 10)
@@ -33,16 +32,16 @@ export class FormPage implements OnInit {
     private router: Router,
     private produkService: ProdukData,
     private cdr: ChangeDetectorRef
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.produkForm = this.formBuilder.group({
       nama: ['', Validators.required],
-      kategori: ['Lainnya'],
+      kategori: ['Sembako', Validators.required],
       harga: [0, [Validators.required, Validators.min(1)]],      // harga beli
       hargaJual: [0, [Validators.required, Validators.min(1)]],
       stok: [0, [Validators.required, Validators.min(0)]],
-      gambar: ['assets/img/default.jpg']
+      gambar: [this.defaultGambar]
     });
 
     // Mengecek apakah URL mempunyai ID (mode edit)
@@ -51,19 +50,27 @@ export class FormPage implements OnInit {
         this.id = Number(params['id']);
         this.isEdit = true;
 
-        // CATATAN: bagian ambil data produk untuk mode edit adalah bagian No. 3 (CRUD API).
-        // Jika sudah diganti ke API, sesuaikan bagian ini dengan kode temanmu.
-        const product = this.produkService.getProdukById(this.id);
-        if (product != null) {
-          this.produkForm.patchValue({
-            nama: product.nama,
-            kategori: product.kategori,
-            harga: product.hargaBeli,
-            hargaJual: product.harga,
-            stok: product.stok,
-            gambar: product.gambar
-          });
-        }
+        // Mengambil detail produk dari product_detail.php (bagian No. 3 CRUD API)
+        this.produkService.getProdukDetail(this.id).subscribe(
+          (product) => {
+            if (product != null && product.id) {
+              this.produkForm.patchValue({
+                nama: product.nama,
+                kategori: product.kategori,
+                harga: Number(product.hargaBeli),
+                hargaJual: Number(product.harga),
+                stok: Number(product.stok),
+                gambar: product.gambar || this.defaultGambar
+              });
+            }
+            this.cdr.detectChanges();
+          },
+          (error) => {
+            alert('Gagal memuat detail produk. Periksa koneksi internet atau server.');
+            console.log('Error detail produk:', error);
+            this.cdr.detectChanges();
+          }
+        );
       }
     });
   }
@@ -155,14 +162,14 @@ export class FormPage implements OnInit {
   // ===== SIMPAN PRODUK KE API =====
   simpanProduk() {
     const f = this.produkForm.value;
-    const gambar = f.gambar != '' ? f.gambar : 'assets/img/default.jpg';
+    const gambar = f.gambar && f.gambar.trim() !== '' ? f.gambar : this.defaultGambar;
 
     this.isSaving = true;
 
-    // Mode edit -> product_ubah.php, mode tambah -> product_tambah.php
+    // Mode edit -> product_ubah.php, mode tambah -> product_tambah.php (method dari temanmu)
     const request = (this.isEdit && this.id !== null)
-      ? this.produkService.simpanPerubahanProduk(this.id, f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar)
-      : this.produkService.simpanProdukBaru(f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar);
+      ? this.produkService.ubahProduk(this.id, f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar)
+      : this.produkService.tambahProduk(f.nama, f.kategori, f.stok, f.harga, f.hargaJual, gambar);
 
     request.subscribe(
       (response: any) => {
@@ -171,7 +178,8 @@ export class FormPage implements OnInit {
           alert(this.isEdit ? 'Produk berhasil diedit!' : 'Produk berhasil ditambahkan!');
           this.router.navigate(['/produk']);
         } else {
-          alert(response.message);
+          const prefix = this.isEdit ? 'Gagal mengedit produk: ' : 'Gagal menambah produk: ';
+          alert(prefix + response.message);
         }
         this.cdr.detectChanges();
       },

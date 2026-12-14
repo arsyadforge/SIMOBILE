@@ -12,7 +12,6 @@ import { AnimationController } from '@ionic/angular/lazy';
 export class ProdukPage implements OnInit {
   products: any[] = [];
   productRows: any[][] = [];
-
   searchTerm: string = '';
 
   constructor(
@@ -20,27 +19,48 @@ export class ProdukPage implements OnInit {
     private keranjangService: Keranjang,
     private animationCtrl: AnimationController,
     private cdr: ChangeDetectorRef
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.muatProduk();
   }
 
-  // Muat ulang setiap halaman dibuka, supaya hasil Tambah/Edit Produk ikut terbaca
   ionViewWillEnter() {
     this.muatProduk();
     this.cdr.detectChanges();
   }
 
   muatProduk() {
-    this.products = this.produkService.getSemuaProduk();
-    console.log('muatProduk jalan, jumlah produk:', this.products.length);
-    for (let i = 0; i < this.products.length; i++) {
-      if (this.products[i].jumlah === undefined) {
-        this.products[i].jumlah = 0;
+    this.produkService.loadProduk().subscribe((data) => {
+      this.products = data;
+      this.produkService.products = data;
+
+      for (let i = 0; i < this.products.length; i++) {
+        this.products[i].id = Number(this.products[i].id);
+        this.products[i].stok = Number(this.products[i].stok);
+        this.products[i].hargaBeli = Number(this.products[i].hargaBeli);
+        this.products[i].harga = Number(this.products[i].harga);
+        if (this.products[i].jumlah === undefined) {
+          this.products[i].jumlah = 0;
+        }
       }
+
+      this.productRows = this.chunkArray(this.products, 3);
+      this.cdr.detectChanges();
+    });
+  }
+
+  hapusProduk(product: any) {
+    if (confirm('Yakin ingin menghapus produk ' + product.nama + '?')) {
+      this.produkService.hapusProduk(product.id).subscribe((res) => {
+        if (res.result == 'success') {
+          alert('Produk berhasil dihapus!');
+          this.muatProduk();
+        } else {
+          alert('Gagal menghapus produk: ' + res.message);
+        }
+      });
     }
-    this.productRows = this.chunkArray(this.products, 3);
   }
 
   chunkArray(arr: any[], chunkSize: number): any[][] {
@@ -69,30 +89,29 @@ export class ProdukPage implements OnInit {
       return;
     }
 
-    // harga yang dikirim = harga jual
     this.keranjangService.tambahItem(product.id, product.nama, product.jumlah, product.harga);
-
     this.animasiMasukKeranjang(product.id);
 
-    // stok berkurang langsung di data service, jadi Detail dan Dashboard ikut berubah
     product.stok -= product.jumlah;
     product.jumlah = 0;
   }
 
   filterProducts() {
     const keyword = this.searchTerm.toLowerCase().trim();
+    const filtered: any[] = [];
 
-    const filtered = this.products.filter(product =>
-      product.nama.toLowerCase().includes(keyword)
-    );
+    for (let i = 0; i < this.products.length; i++) {
+      const namaProduk = this.products[i].nama.toLowerCase();
+      if (namaProduk.indexOf(keyword) !== -1) {
+        filtered.push(this.products[i]);
+      }
+    }
 
-    // Memecah hasil filter ke dalam baris grid
     this.productRows = this.chunkArray(filtered, 3);
   }
 
   animasiMasukKeranjang(p_id: number) {
     const kartu = document.querySelector('#produk-' + p_id) as HTMLElement;
-
     const animation = this.animationCtrl
       .create()
       .addElement(kartu)
@@ -103,7 +122,6 @@ export class ProdukPage implements OnInit {
         { offset: 0.5, transform: 'scale(1.1)', opacity: '0.7' },
         { offset: 1, transform: 'scale(1)', opacity: '1' },
       ]);
-
     animation.play();
   }
 }

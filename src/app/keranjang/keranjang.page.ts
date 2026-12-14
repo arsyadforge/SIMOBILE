@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Keranjang } from '../services/keranjang';
 import { ProdukData } from '../services/produk-data';
 import { Transaksi } from '../services/transaksi';
+import { Auth } from '../services/auth';
 
 @Component({
   selector: 'app-keranjang',
@@ -10,19 +11,20 @@ import { Transaksi } from '../services/transaksi';
   standalone: false
 })
 export class KeranjangPage implements OnInit {
+  cabangId: number = 1;
+  pelangganNama: string = '';
+  pelangganTelepon: string = '';
 
-  // public supaya bisa dibaca langsung dari HTML
   constructor(
     public keranjangService: Keranjang,
     private produkService: ProdukData,
     private transaksiService: Transaksi,
-    private cdr: ChangeDetectorRef,
-  ) { }
+    private authService: Auth,
+    private cdr: ChangeDetectorRef
+  ) {}
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
-  // Setiap halaman Keranjang dibuka, gambar ulang tampilannya
   ionViewWillEnter() {
     this.cdr.detectChanges();
   }
@@ -35,20 +37,50 @@ export class KeranjangPage implements OnInit {
       return;
     }
 
-    // salin item untuk riwayat, sekaligus tambah jumlah terjual tiap produk
+    let userId = 1;
+    if (this.authService.currentUser != null && this.authService.currentUser.id) {
+      userId = Number(this.authService.currentUser.id);
+    }
+
     let itemTransaksi: any[] = [];
     for (let i = 0; i < items.length; i++) {
       itemTransaksi.push({
+        id: items[i].id,
         nama: items[i].nama,
         jumlah: items[i].jumlah,
         harga: items[i].harga
       });
-      this.produkService.tambahTerjual(items[i].id, items[i].jumlah);
     }
 
-    this.transaksiService.tambahTransaksi(itemTransaksi, this.keranjangService.getTotalHarga());
-    this.keranjangService.kosongkan();
+    const totalBelanja = this.keranjangService.getTotalHarga();
 
-    alert('Checkout Berhasil! Data telah masuk ke Riwayat Transaksi.');
+    this.transaksiService
+      .tambahTransaksi(
+        this.cabangId,
+        userId,
+        this.pelangganNama,
+        this.pelangganTelepon,
+        itemTransaksi,
+        totalBelanja
+      )
+      .subscribe((res) => {
+        if (res.result == 'success') {
+          for (let i = 0; i < items.length; i++) {
+            this.produkService.tambahTerjual(items[i].id, items[i].jumlah);
+          }
+          this.keranjangService.kosongkan();
+          this.pelangganNama = '';
+          this.pelangganTelepon = '';
+
+          this.transaksiService.loadTransaksi().subscribe((data) => {
+            this.transaksiService.daftarTransaksi = data;
+          });
+
+          this.cdr.detectChanges();
+          alert('Checkout Berhasil! Data telah masuk ke database.');
+        } else {
+          alert('Gagal menyimpan transaksi: ' + res.message);
+        }
+      });
   }
 }

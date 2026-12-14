@@ -4,24 +4,33 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content class="ion-padding">
+  <ion-card *ngIf="riwayat.length == 0">
+    <ion-card-content style="color: yellow;">
+      Belum ada data transaksi di database.
+    </ion-card-content>
+  </ion-card>
+
   <ion-card *ngFor="let trx of riwayat">
     <ion-card-header>
       <ion-card-subtitle style="color: yellow;">
-        {{ trx.tanggal | date:'dd MMM yyyy, HH:mm' }}
+        {{ trx.tanggal | date:'dd MMM yyyy, HH:mm' }} — <span *ngIf="trx.cabang">{{ trx.cabang.nama }}</span>
       </ion-card-subtitle>
-      
+
       <ion-card-title style="color: yellow;">
-        Total: Rp {{ trx.total }}
+        Total: Rp {{ trx.total | number }}
       </ion-card-title>
     </ion-card-header>
-    
-    <ion-card-content>
-      <p><strong style="color: yellow;">Barang yang dibeli:</strong></p>
+
+    <ion-card-content style="color: yellow;">
+      <p *ngIf="trx.pelanggan"><strong>Pelanggan:</strong> {{ trx.pelanggan.nama }} ({{ trx.pelanggan.telepon }})</p>
+      <p *ngIf="trx.kasir"><strong>Kasir:</strong> {{ trx.kasir.nama }}</p>
+      <br />
+
+      <p><strong>Barang yang dibeli:</strong></p>
       <ul>
-        <!-- Warna kuning juga diterapkan pada daftar barang -->
         <li *ngFor="let brg of trx.items" style="color: yellow;">
-          {{ brg.nama }} ({{ brg.jumlah }}x) - Rp {{ brg.harga }}
+          {{ brg.nama }} ({{ brg.jumlah }}x) - Rp {{ brg.harga | number }}
         </li>
       </ul>
     </ion-card-content>
