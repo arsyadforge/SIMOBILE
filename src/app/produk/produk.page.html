@@ -15,12 +15,36 @@
     <ion-searchbar [(ngModel)]="searchTerm" (ionInput)="filterProducts()" placeholder="Cari produk...">
     </ion-searchbar>
 
+    <!-- Loading indicator -->
+    <ion-progress-bar *ngIf="loading" type="indeterminate"></ion-progress-bar>
+
   </ion-toolbar>
 
 </ion-header>
 
 
 <ion-content [fullscreen]="true">
+
+  <!-- Banner kuning: tampil bila offline ATAU data berasal dari cache IndexedDB -->
+  <ion-item color="warning" lines="none" *ngIf="!online || dariCache">
+    <ion-icon name="cloud-offline-outline" slot="start"></ion-icon>
+    <ion-label class="ion-text-wrap">
+      Mode offline: menampilkan data produk terakhir yang tersimpan. Data akan diperbarui otomatis saat internet
+      kembali.
+    </ion-label>
+  </ion-item>
+
+  <!-- Pesan error + tombol coba lagi -->
+  <ion-item color="danger" lines="none" *ngIf="errorMsg">
+    <ion-label class="ion-text-wrap">{{ errorMsg }}</ion-label>
+    <ion-button slot="end" fill="outline" color="light" (click)="muatProduk()">COBA LAGI</ion-button>
+  </ion-item>
+
+  <!-- Spinner saat belum ada data sama sekali -->
+  <div class="ion-text-center ion-padding" *ngIf="loading && productRows.length == 0">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Memuat produk...</p>
+  </div>
 
   <ion-grid>
 
@@ -65,7 +89,7 @@
           <div class="jumlah-container">
 
             <!-- Tombol kurang -->
-            <ion-button size="small" fill="outline" (click)="kurangJumlah(product)" [disabled]="product.jumlah <= 0">
+            <ion-button size="small" fill="outline" (click)="kurangJumlah(product)" [disabled]="(product.jumlah ?? 0) <= 0">
 
               −
 
@@ -82,7 +106,7 @@
 
             <!-- Tombol tambah -->
             <ion-button size="small" fill="outline" (click)="tambahJumlah(product)"
-              [disabled]="product.jumlah >= product.stok">
+             [disabled]="(product.jumlah ?? 0) >= product.stok">
 
               +
 
@@ -110,8 +134,7 @@
 
 
   <!-- Jika tidak ada produk -->
-  <ion-item *ngIf="productRows.length == 0">
-
+  <ion-item *ngIf="productRows.length == 0 && !loading && !errorMsg">
     <ion-label>
       Produk tidak ditemukan
     </ion-label>
