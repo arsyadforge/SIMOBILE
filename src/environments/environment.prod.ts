@@ -1,3 +1,6 @@
 export const environment = {
-  production: true
+  production: true,
+
+   // Alamat folder PHP di XAMPP (htdocs/miraPatas)
+  apiUrl: 'http://localhost/miraPatas'
 };
