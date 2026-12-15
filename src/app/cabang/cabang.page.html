@@ -1,0 +1,41 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Peta Cabang</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+
+  <!-- Loading saat memanggil API -->
+  <div class="ion-text-center ion-padding" *ngIf="isLoading">
+    <ion-spinner></ion-spinner>
+    <p>Memuat data cabang...</p>
+  </div>
+
+  <!-- Pesan error + tombol coba lagi -->
+  <div class="ion-text-center ion-padding" *ngIf="pesanError != ''">
+    <ion-text color="danger">
+      <p>{{ pesanError }}</p>
+    </ion-text>
+    <ion-button (click)="muatCabang()">Coba Lagi</ion-button>
+  </div>
+
+  <!-- Peta (div ini tidak boleh berada di dalam *ngIf) -->
+  <div id="map"></div>
+
+  <!-- Daftar cabang: klik untuk membuka cabang di peta -->
+  <ion-list>
+    <ion-item button *ngFor="let c of daftarCabang; let i = index" (click)="fokusKe(i)">
+      <ion-icon name="location-outline" slot="start" color="primary"></ion-icon>
+      <ion-label>
+        <h2>{{ c.nama }}</h2>
+        <p>{{ c.alamat }}</p>
+        <p>Jam operasional: {{ c.jamOperasional }}</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+</ion-content>

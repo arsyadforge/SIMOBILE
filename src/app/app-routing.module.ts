@@ -30,7 +30,11 @@ const routes: Routes = [
   {
     path: 'profile',
     loadChildren: () => import('./profile/profile.module').then(m => m.ProfilePageModule)
+  },  {
+    path: 'cabang',
+    loadChildren: () => import('./cabang/cabang.module').then( m => m.CabangPageModule)
   },
+
 ];
 
 @NgModule({
