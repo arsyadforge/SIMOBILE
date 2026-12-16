@@ -10,23 +10,29 @@
       <ion-title size="large">login</ion-title>
     </ion-toolbar>
   </ion-header>
-  
+
   <ion-list>
     <ion-item>
-      <ion-input label="Username" labelPlacement="floating"
-        placeholder="Masukkan username" [(ngModel)]="username">
+      <ion-input label="Username" labelPlacement="floating" placeholder="Masukkan username" [(ngModel)]="username"
+        (keyup.enter)="doLogin()">
       </ion-input>
     </ion-item>
     <ion-item>
-      <ion-input type="password" label="Password" labelPlacement="floating"
-        placeholder="Masukkan password" [(ngModel)]="password">
+      <ion-input type="password" label="Password" labelPlacement="floating" placeholder="Masukkan password"
+        [(ngModel)]="password" (keyup.enter)="doLogin()">
       </ion-input>
     </ion-item>
     <ion-item *ngIf="errorMessage != ''">
-      <ion-text color="danger">{{errorMessage}}</ion-text>
+      <ion-text color="danger">{{ errorMessage }}</ion-text>
+    </ion-item>
+    <ion-item *ngIf="isLoading">
+      <ion-spinner name="crescent"></ion-spinner>
+      <ion-label class="ion-padding-start">Memeriksa akun...</ion-label>
     </ion-item>
     <ion-item>
-      <ion-button expand="block" (click)="doLogin()">Masuk</ion-button>
+      <ion-button expand="block" (click)="doLogin()" [disabled]="isLoading">
+        Masuk
+      </ion-button>
     </ion-item>
   </ion-list>
 </ion-content>
